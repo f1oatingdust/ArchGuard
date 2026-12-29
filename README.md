@@ -1,5 +1,7 @@
 # ArchGuard 0.3 · OCaml 实验版
 
+[下一阶段架构提案](docs/ADR-001.md) · [三个可复现实验](docs/experiments/README.md) · [里程碑](MILESTONES.md)
+
 ## 0.3 按任务生成上下文
 
 在仓库根目录执行 `make` 后，可用同一任务比较三档预算。
