@@ -39,3 +39,5 @@ memory.json 为外部保存的记录。仅纳入同能力、同 revision、confi
 ## 包结构
 
 kernel.ml 与 kernel.mli 为治理内核及其公开接口，main.ml 为 CLI。test.py 包含负向编译、图及记忆回归。validation.txt 为实测输出。licenses 收录随程序使用的 OCaml 和 Yojson 软件包版权说明。
+
+[里程碑](MILESTONES.md) · [架构设计](docs/DSH-Hermes-ArchGuard-v0.1.md)
