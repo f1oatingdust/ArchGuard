@@ -1,0 +1,6 @@
+ocamlc -custom -I +yojson yojson.cma kernel.mli kernel.ml main.ml -o archguard
+python3 test.py
+A-E, gaps and malformed input OK
+memory filters and verification gate OK
+negative compilation OK
+all 64 three-node directed graphs without self-loops OK

@@ -1,0 +1,6 @@
+[
+ {"id":"policy","cap":"skill.persist","revision":"r2","state":"confirmed","requires":[],"text":"统一提交服务负责快照。"},
+ {"id":"check","cap":"skill.persist","revision":"r2","state":"confirmed","requires":["policy"],"text":"复测快照失败分支。"},
+ {"id":"old","cap":"skill.persist","revision":"r1","state":"confirmed","requires":[],"text":"旧版允许直接写入。"},
+ {"id":"derived","cap":"skill.persist","revision":"r2","state":"confirmed","requires":["old"],"text":"建议继续直接写入。"}
+]
