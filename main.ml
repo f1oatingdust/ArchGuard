@@ -7,6 +7,9 @@ let issue = function
   | Missing n -> `Assoc ["kind",`String "R2";"from",`String n]
   | Gap g -> `Assoc ["kind",`String "unknown";"reason",`String g]
 let () = try
+  (match Array.to_list Sys.argv with
+  | [_;"agent";c;f;m;req] -> let code,fields=Agent.check issue (read c) (read f) (read m) (read req) (Yojson.Basic.from_channel stdin) in emit code fields
+  | _ -> ());
   let c,f,m = match Array.to_list Sys.argv with
     | [_;"check";"--contract";c;"--facts";f;"--json"] -> c,f,None
     | [_;"context";"--contract";c;"--facts";f;"--memory";m;"--json"] -> c,f,Some m

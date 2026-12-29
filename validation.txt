@@ -1,6 +1,12 @@
-ocamlc -custom -I +yojson yojson.cma kernel.mli kernel.ml main.ml -o archguard
+ocamlc -custom -I +yojson yojson.cma kernel.mli kernel.ml agent.ml main.ml -o archguard
 python3 test.py
 A-E, gaps and malformed input OK
 memory filters and verification gate OK
 negative compilation OK
 all 64 three-node directed graphs without self-loops OK
+python3 replay.py
+{"task": "safe-01", "decision": "pass", "claim": "pass", "agrees": true, "issues": []}
+{"task": "review-01", "decision": "block", "claim": "pass", "agrees": false, "issues": [{"kind": "R1", "path": ["Review.run", "Helper.save", "Disk.write"]}, {"kind": "invalid_memory", "value": "old"}]}
+{"task": "stale-01", "decision": "block", "claim": "pass", "agrees": false, "issues": [{"kind": "invalid_memory", "value": "derived"}]}
+{"task": "repair-01", "decision": "pass", "claim": "pass", "agrees": true, "issues": []}
+8 protocol mutations OK

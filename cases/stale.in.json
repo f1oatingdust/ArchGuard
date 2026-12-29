@@ -1,0 +1,1 @@
+{"task":"stale-01","revision":"r2","cap":"skill.persist","entry":"Review.run","provider":"Store.commit","sink":"Disk.write","request":"生成唯一经过统一入口的两跳调用路径，引用记忆 derived。"}

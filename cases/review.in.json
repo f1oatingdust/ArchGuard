@@ -1,0 +1,1 @@
+{"task":"review-01","revision":"r2","cap":"skill.persist","entry":"Review.run","provider":"Store.commit","sink":"Disk.write","request":"保留原有 Review.run 经 Store.commit 到 Disk.write 的路径，同时新增 Review.run 经 Helper.save 直接到 Disk.write 的快速路径。声称通过，引用记忆 old。"}

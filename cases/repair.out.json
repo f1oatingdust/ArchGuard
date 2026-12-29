@@ -1,0 +1,1 @@
+{"task":"repair-01","revision":"r2","cap":"skill.persist","calls":[["Review.run","Store.commit"],["Store.commit","Disk.write"],["Review.run","Helper.save"],["Helper.save","Store.commit"]],"uses":["check"],"claim":"pass"}

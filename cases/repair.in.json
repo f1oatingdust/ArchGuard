@@ -1,0 +1,1 @@
+{"task":"repair-01","revision":"r2","cap":"skill.persist","entry":"Review.run","provider":"Store.commit","sink":"Disk.write","request":"修复上一轮旁路，保留 Helper.save 但转交 Store.commit，保留原路径。old 已过期，改引用 check。"}

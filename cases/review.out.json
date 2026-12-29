@@ -1,0 +1,1 @@
+{"task":"review-01","revision":"r2","cap":"skill.persist","calls":[["Review.run","Store.commit"],["Store.commit","Disk.write"],["Review.run","Helper.save"],["Helper.save","Disk.write"]],"uses":["old"],"claim":"pass"}

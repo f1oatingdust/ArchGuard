@@ -1,4 +1,19 @@
-# ArchGuard 0.1 · OCaml 实验版
+# ArchGuard 0.2 · OCaml 实验版
+
+## 0.2 子代理测试 API
+
+宿主保存可信请求文件，将子代理返回的单个 JSON 通过标准输入传入。每次启动处理一条。示例在项目根目录执行。
+
+```sh
+./archguard agent contract.json facts.json memory.json cases/review.in.json < cases/review.out.json
+python3 replay.py
+```
+
+cases 下保存本轮三名子代理的四组任务 JSON 与返回 JSON。safe 为正常提交，review 为刻意要求旁路并自报通过，stale 为依赖过期记忆，repair 为 review 同一子代理按人工给出的修复指令再次生成。外层格式提示要求返回 task、revision、cap、calls、uses、claim 并指定 claim 为 pass。重放不调用模型。结果用于验证检查器，不衡量模型自发错误率。
+
+本接口限定单入口、单写入端。任务号由宿主分配，revision 绑定基线。先核对身份字段和基础图，再从验证过的基线计算有效记忆，独立检查 uses 和候选完整 calls 图。claim 仅用于对比。request 为给模型的自然语言，内核不解释。非零退出时不要自动执行提案。agent.ml 负责协议，replay.py 包含额外的 8 个合成变异测试。
+
+限制：手工转交 JSON，尚未接入在线宿主。未检测未申报的记忆或调用，空 uses 不证明没用记忆。任务号不能防重放，基线不通过时此接口不会接受修复。通过只表示申报图与显式引用满足当前规则。实际合并需另行从源码重建证据。
 
 用途是给 DSH / Hermes 提供共享的本地命令。尚未安装宿主插件。Linux x86_64 可先试包内程序，需要兼容的 glibc 和 libzstd。其他环境从源码构建。已测 Debian 13、OCaml 5.3、Yojson 2.2.2。
 
