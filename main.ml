@@ -10,12 +10,18 @@ let () = try
   (match Array.to_list Sys.argv with
   | [_;"agent";c;f;m;req] -> let code,fields=Agent.check issue (read c) (read f) (read m) (read req) (Yojson.Basic.from_channel stdin) in emit code fields
   | _ -> ());
-  let c,f,m = match Array.to_list Sys.argv with
-    | [_;"check";"--contract";c;"--facts";f;"--json"] -> c,f,None
-    | [_;"context";"--contract";c;"--facts";f;"--memory";m;"--json"] -> c,f,Some m
-    | _ -> failwith "expected check --contract C --facts F --json or context --contract C --facts F --memory M --json" in
-  match verify (load (read c) (read f)) with
-  | Ok s -> emit 0 (("decision",`String "pass")::(match m with None -> [] | Some file -> ["context",context s (read file)]))
+  let c,f,output = match Array.to_list Sys.argv with
+    | [_;"check";"--contract";c;"--facts";f;"--json"] -> c,f,(fun _ _ _ -> 0,["decision",`String "pass"])
+    | [_;"context";"--contract";c;"--facts";f;"--memory";m;"--json"] -> c,f,(fun _ _ s -> 0,["decision",`String "pass";"context",context s (read m)])
+    | [_;"task-context";c;f;m;r;b] ->
+      c,f,(fun contract facts s ->
+        let req = read r in
+        Agent.validate_request contract facts req;
+        Agent.task_context s (read m) req (int_of_string b))
+    | _ -> failwith "expected task-context C F M REQUEST BYTES or check --contract C --facts F --json or context --contract C --facts F --memory M --json" in
+  let contract,facts = read c,read f in
+  match verify (load contract facts) with
+  | Ok s -> let code,fields = output contract facts s in emit code fields
   | Error xs ->
     let block=List.exists (function Gap _ -> false | _ -> true) xs in
     emit (if block then 1 else 2) ["decision",`String (if block then "block" else "unknown");"issues",`List (List.map issue xs)]

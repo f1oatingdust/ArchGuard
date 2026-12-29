@@ -1,4 +1,20 @@
-# ArchGuard 0.2 · OCaml 实验版
+# ArchGuard 0.3 · OCaml 实验版
+
+## 0.3 按任务生成上下文
+
+在仓库根目录执行 `make` 后，可用同一任务比较三档预算。
+
+```sh
+./archguard task-context contract.json facts.json memory.json cases/safe.in.json 360
+./archguard task-context contract.json facts.json memory.json cases/safe.in.json 420
+./archguard task-context contract.json facts.json memory.json cases/safe.in.json 470
+```
+
+预算为紧凑序列化后 `context` 对象的 UTF-8 字节数，不含外层报告和换行，也不代表模型 token 数。三档分别保留零条、policy、policy 与 check。输出中的 bytes 是实际用量，omitted 只统计因预算省略的有效记忆。
+
+命令先校验基线，再按 0.2 的协议绑定可信任务。完整任务和两条规则必须保留，即所有入口到写入端的路径都经过关卡，且入口能到关卡、关卡能到写入端。预算不足时返回 2 和 minimum_bytes，不输出 context。负预算返回 3。
+
+记忆按依赖优先取能放下的最长前缀，遇到放不下的条目即停止。不会按自然语言请求排序，也不保证请求中点名的记忆被纳入。宿主仍须独立执行 agent 校验，agent 校验的是全部有效记忆，未限制为本次展示的子集。旧 context 命令保持原行为。
 
 ## 0.2 子代理测试 API
 
@@ -34,7 +50,7 @@ cases 下保存本轮三名子代理的四组任务 JSON 与返回 JSON。safe �
 
 kernel.mli 隐藏 GADT 构造器。仅 verify 成功生成的 verified snapshot 可输入 context。该保证仅限正常类型安全的 OCaml 调用，不能防止调用者提供不实 JSON。
 
-memory.json 为外部保存的记录。仅纳入同能力、同 revision、confirmed 且所有 requires 递归有效的记录，依赖优先。缺项、循环、旧版本以及依赖旧记录的结论均被排除。未限制字数，未做语义判断。revision 和 confirmed 由输入方声明，无自动证明。正式接入须由可信前端绑定实际源码、规则与证据版本，并保护确认权限。当前输出仅供离线实验，不能授权自动合并。
+memory.json 为外部保存的记录。仅纳入同能力、同 revision、confirmed 且所有 requires 递归有效的记录，依赖优先。缺项、循环、旧版本以及依赖旧记录的结论均被排除。旧 context 命令未限制字数，未做语义判断。revision 和 confirmed 由输入方声明，无自动证明。正式接入须由可信前端绑定实际源码、规则与证据版本，并保护确认权限。当前输出仅供离线实验，不能授权自动合并。
 
 ## 包结构
 

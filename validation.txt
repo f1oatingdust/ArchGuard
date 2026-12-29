@@ -10,3 +10,9 @@ python3 replay.py
 {"task": "stale-01", "decision": "block", "claim": "pass", "agrees": false, "issues": [{"kind": "invalid_memory", "value": "derived"}]}
 {"task": "repair-01", "decision": "pass", "claim": "pass", "agrees": true, "issues": []}
 8 protocol mutations OK
+python3 test_budget.py
+repair-01 minimum/full bytes 407 517 OK
+review-01 minimum/full bytes 468 578 OK
+safe-01 minimum/full bytes 360 470 OK
+stale-01 minimum/full bytes 363 473 OK
+task binding, negative budget, incomplete and blocked baselines OK

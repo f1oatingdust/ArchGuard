@@ -6,16 +6,49 @@ let text k j =
 let exact keys j =
   if List.sort compare keys <> List.sort compare (List.map fst (to_assoc j))
   then failwith "missing, duplicate or unexpected fields"
-let check issue contract facts memory req response =
+let validate_request contract facts req =
   exact ["task";"revision";"cap";"entry";"provider";"sink";"request"] req;
-  exact ["task";"revision";"cap";"calls";"uses";"claim"] response;
+  ignore (text "task" req);
   ignore (text "request" req);
   if text "revision" req <> text "revision" facts ||
      text "cap" req <> text "id" contract ||
      text "provider" req <> text "provider" contract ||
      member "entries" contract <> `List [`String (text "entry" req)] ||
      member "sinks" contract <> `List [`String (text "sink" req)]
-  then failwith "request does not match trusted inputs";
+  then failwith "request does not match trusted inputs"
+
+(* Budget counts the compact JSON context alone, including escaped strings. *)
+let task_context base memory req budget =
+  if budget < 0 then failwith "negative budget";
+  let records = context base memory |> member "memory" |> to_list in
+  let build items = `Assoc [
+    "task",req;
+    "rules",`List [
+      `String "Every path from entry to sink must pass through provider.";
+      `String "Entry must reach provider and provider must reach sink."
+    ];
+    "memory",`List items] in
+  let minimum = String.length (Yojson.Basic.to_string (build [])) in
+  if budget < minimum then
+    2, ["decision",`String "unknown"; "reason",`String "budget_too_small";
+        "minimum_bytes",`Int minimum]
+  else
+    (* A prefix of the dependency-first order cannot orphan a record. *)
+    let rec pack used acc = function
+      | [] -> used, List.rev acc
+      | item::rest ->
+        let size = String.length (Yojson.Basic.to_string item) +
+                   (if acc=[] then 0 else 1) in
+        if size > budget - used then used, List.rev acc
+        else pack (used+size) (item::acc) rest in
+    let used,items = pack minimum [] records in
+    0, ["decision",`String "pass"; "bytes",`Int used;
+        "omitted",`Int (List.length records - List.length items);
+        "context",build items]
+
+let check issue contract facts memory req response =
+  validate_request contract facts req;
+  exact ["task";"revision";"cap";"calls";"uses";"claim"] response;
   let claim=text "claim" response in
   let uses=List.map to_string (to_list (member "uses" response)) in
   let report code issues =
