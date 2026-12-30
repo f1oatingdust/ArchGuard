@@ -1,3 +1,4 @@
 /archguard
 *.cmi
 *.cmo
+/.archguard-build.*/

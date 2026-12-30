@@ -1,6 +1,32 @@
-# ArchGuard 0.3 · OCaml 实验版
+# ArchGuard 0.4 · 本地架构检查器
 
-[下一阶段架构提案](docs/ADR-001.md) · [三个可复现实验](docs/experiments/README.md) · [里程碑](MILESTONES.md)
+[源码检查指南](docs/source-checks.md) · [架构决策](docs/ADR-001.md) · [三个可复现实验](docs/experiments/README.md) · [里程碑](MILESTONES.md)
+
+ArchGuard 检查受管入口能否绕过指定服务直接写入，以及必要的调用路径是否仍然存在。v0.4 可从一个受限的 Python 模块目录独立提取证据，由 OCaml 内核判定。它也保留了原有的 JSON 图、记忆和 Agent 提案接口。
+
+## 构建与使用
+
+在 Debian 13 上安装 `ocaml`、`libyojson-ocaml-dev`、`make`、`gcc`、`python3`，然后在仓库根目录执行以下命令。已验证 OCaml 5.3、Yojson 2.2.2。源码检查需要 POSIX 环境和 Python 3.10+ 标准库，部署时将 `frontend/` 保留在可执行文件旁。
+
+```sh
+make
+./archguard --help
+./archguard scan --policy examples/skill/policy.json --root examples/skill/src --json
+make test
+```
+
+样例中的 `review.run` 经 `store.commit` 写入 `skill.txt`，应返回 `pass`。报告的 `coverage.sites` 列出文件与行号。`R3: not_run` 表示没有验证快照与写入的执行顺序。可另跑 `make test-exhaustive` 检查全部 4,096 种三函数、单写入端的图组合。
+
+| 目的 | 命令 | 能回答的问题 |
+|---|---|---|
+| 审查已落地的源码 | `scan` | 在受支持范围内，有无旁路、失联或未核对的文件、入口和写入点？ |
+| 交接或合并前复查 | `compare` | 原规则在基线和候选源码上分别怎样判定？修改规则会改变结论吗？ |
+| 预检 Agent 回复 | `agent` | 申报的图和显式记忆引用是否符合约束？ |
+| 核对手写图或准备提示 | `check`、`context`、`task-context` | 给定的事实是否通过？哪些记忆可用？ |
+
+参数顺序固定。检查命令向 stdout 输出一份 JSON，退出码 0 表示所请求的检查通过，1 表示违规，2 表示证据不足或规则变更待审，3 表示输入或工具错误。非零状态不能沿用旧的通过报告或上下文。
+
+多个 Agent 可以并发只读检查固定目录。修改同一文件、合并分支或切换检查工具版本后，应对最终目录重新检查。当前没有安装 DSH、Hermes 或 Codex 插件，也没有修改 Git 钩子或启用自动合并。详见[完整示例、受支持语法与并发边界](docs/source-checks.md)。
 
 ## 0.3 按任务生成上下文
 
@@ -33,20 +59,18 @@ cases 下保存本轮三名子代理的四组任务 JSON 与返回 JSON。safe �
 
 限制：手工转交 JSON，尚未接入在线宿主。未检测未申报的记忆或调用，空 uses 不证明没用记忆。任务号不能防重放，基线不通过时此接口不会接受修复。通过只表示申报图与显式引用满足当前规则。实际合并需另行从源码重建证据。
 
-用途是给 DSH / Hermes 提供共享的本地命令。尚未安装宿主插件。Linux x86_64 可先试包内程序，需要兼容的 glibc 和 libzstd。其他环境从源码构建。已测 Debian 13、OCaml 5.3、Yojson 2.2.2。
+## 0.1 申报图与记忆
 
 ```sh
 ./archguard check --contract contract.json --facts facts.json --json
 ./archguard context --contract contract.json --facts facts.json --memory memory.json --json
 ```
 
-从源码重建可在 Debian 安装 ocaml、libyojson-ocaml-dev、make、gcc、python3 后执行 make clean && make test。Python 只用于测试。命令参数顺序固定。宿主读取 stdout 的 JSON，退出码 0 表示所给图通过，1 违反，2 证据不足，3 输入或执行错误。非零状态不能沿用上次上下文。
-
-## 复现绕行
+### 复现绕行
 
 在 facts.json 的 calls 末尾增加 ["Review.run","Helper.save"] 和 ["Helper.save","Disk.write"]。保留原来的合法调用。重新执行两条命令，应返回 R1 和三节点路径，且没有 context。恢复样例后把 revision 改成 r3，记忆全部失效。
 
-## 输入边界
+### 申报图的输入边界
 
 这是设计稿 M0 的单能力子集。contract.json 只接受一个能力的 id、provider、entries、sinks，四者中符号角色互斥。facts.json 表达单一生产配置的声明和确定调用。gaps 为未解决问题字符串数组，任何缺口保守阻断通过。入口需可达关卡，关卡需可达至少一个写入端，删去关卡后不得到达任何写入端。每个入口返回一条最短旁路。没有检查执行顺序、快照行为或真实源码完整性。
 
@@ -56,6 +80,6 @@ memory.json 为外部保存的记录。仅纳入同能力、同 revision、confi
 
 ## 包结构
 
-kernel.ml 与 kernel.mli 为治理内核及其公开接口，main.ml 为 CLI。test.py 包含负向编译、图及记忆回归。validation.txt 为实测输出。licenses 收录随程序使用的 OCaml 和 Yojson 软件包版权说明。
+`kernel.ml` 与 `kernel.mli` 为图验证内核及其公开接口，`main.ml` 为 CLI。`source.ml` 负责源码证据判定和策略对照，`frontend/` 只读取文件、解析 Python 和生成事实。`agent.ml` 处理提案和上下文预算。原有测试位于仓库根目录，`tests/` 包含源码工作流回归。`validation.txt` 记录实测输出。`licenses/` 收录 OCaml 和 Yojson 软件包版权说明。
 
 [里程碑](MILESTONES.md) · [架构设计](docs/DSH-Hermes-ArchGuard-v0.1.md)

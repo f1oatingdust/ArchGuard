@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "profile": "production",
+  "resource": "skill.txt",
+  "files": ["helper.py", "review.py", "store.py"],
+  "contract": {
+    "id": "skill.persist",
+    "entries": ["review.run"],
+    "provider": "store.commit",
+    "sinks": ["pathlib.Path.write_text"]
+  }
+}

@@ -36,17 +36,30 @@ let load c f =
        gaps=strings "gaps" f @ List.map ((^) "unresolved: ") absent}
 
 (* BFS stores shared reversed prefixes, with deterministic tie breaking. *)
-let path d avoid start targets =
+let search d avoid starts targets =
   let q=Queue.create () and seen=Hashtbl.create 32 in
   let push prev n =
     if Some n <> avoid && not (Hashtbl.mem seen n) then
       (Hashtbl.add seen n (); Queue.add (n,n::prev) q) in
-  push [] start;
+  List.iter (push []) starts;
   let rec loop () = match Queue.take_opt q with
     | None -> None
     | Some (n,p) when List.mem n targets -> Some (List.rev p)
     | Some (n,p) -> List.iter (push p) (Option.value ~default:[] (M.find_opt n d.graph)); loop ()
-  in loop ()
+  in loop (), seen
+
+let path d avoid start targets = fst (search d avoid [start] targets)
+
+(* Cover callers as well as writes: an unregistered caller can share the
+   last few hops of a perfectly legitimate path. Two full walks suffice. *)
+let unowned_call (Raw d) effects =
+  let reverse = M.fold (fun src destinations graph ->
+    List.fold_left (fun g dst ->
+      M.update dst (fun xs -> Some (src :: Option.value ~default:[] xs)) g)
+      graph destinations) d.graph M.empty in
+  let _,owned = search d None d.entries [] in
+  let _,writers = search {d with graph=reverse} None effects [] in
+  fun src dst -> not (Hashtbl.mem owned src) && Hashtbl.mem writers dst
 
 let verify (Raw d) =
   let issues=ref (List.map (fun g -> Gap g) d.gaps) in
